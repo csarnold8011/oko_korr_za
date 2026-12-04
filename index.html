@@ -44,11 +44,19 @@ button { font: inherit; cursor: pointer; }
 .card span { font-size: 14px; color: var(--muted); }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
 .loading { color: var(--muted); }
+.sec { display: grid; gap: 10px; }
+.sec h2 { font-family: var(--f-display); font-stretch: 85%; font-size: 20px; margin: 10px 0 0; }
+.sec.now { background: var(--accent-soft); border-radius: 12px; padding: 14px; }
+.sec.now h2 { color: var(--accent); margin-top: 0; }
+.sec.now .card { border-color: var(--accent); }
+.sec.now .card b { font-size: 22px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; background: var(--accent); color: var(--surface); border-radius: 20px; padding: 1px 9px; margin-left: 8px; vertical-align: 3px; }
+details.old > summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; }
 </style>
 </head>
 <body>
 <main class="wrap" id="app" aria-live="polite">
-  <div class="eyebrow">BME GTK · Ökonometria · felkészülés az 1. dolgozatra</div>
+  <div class="eyebrow">BME GTK · Ökonometria · felkészülés a dolgozatokra</div>
   <h1>Ökonometria korrepetálás</h1>
   <p class="loading">Betöltés…</p>
   <noscript><p class="err">Az oldalhoz JavaScript szükséges.</p></noscript>
@@ -97,7 +105,7 @@ button { font: inherit; cursor: pointer; }
   }
 
   function header() {
-    return '<div class="eyebrow">BME GTK · Ökonometria · felkészülés az 1. dolgozatra</div><h1>Ökonometria korrepetálás</h1>';
+    return '<div class="eyebrow">BME GTK · Ökonometria · felkészülés a dolgozatokra</div><h1>Ökonometria korrepetálás</h1>';
   }
   function showLogin(msg) {
     var notSet = !CFG.endpoint || /IDE_MASOLD/.test(CFG.endpoint);
@@ -133,12 +141,22 @@ button { font: inherit; cursor: pointer; }
     });
   }
   function showMenu() {
-    var cards = MAN.pages.map(function (p) {
-      return '<a class="card" href="index.html?p=' + encodeURIComponent(p.id) + '"><b>' + esc(p.title) + '</b><span>' + esc(p.desc || '') + '</span></a>';
-    }).join('');
+    function card(p) { return '<a class="card" href="index.html?p=' + encodeURIComponent(p.id) + '"><b>' + esc(String(p.title).replace(/^\d+\. ZH · /, '')) + '</b><span>' + esc(p.desc || '') + '</span></a>'; }
+    var groups = [], byName = {};
+    MAN.pages.forEach(function (p) {
+      var g = p.group || String(p.title).split(' · ')[0];
+      if (!byName[g]) { byName[g] = { name: g, label: p.groupLabel || g, pages: [] }; groups.push(byName[g]); }
+      if (p.groupLabel) byName[g].label = p.groupLabel;
+      byName[g].pages.push(p);
+    });
+    groups.reverse();
+    var cur = groups[0], rest = groups.slice(1);
+    var html = cur ? '<section class="sec now"><h2>' + esc(cur.label) + '<span class="badge">aktuális</span></h2>' + cur.pages.map(card).join('') + '</section>' : '';
+    if (rest.length) html += '<details class="old"><summary>Korábbi dolgozatok anyagai (' + rest.map(function (g) { return esc(g.name); }).join(', ') + ')</summary>'
+      + rest.map(function (g) { return '<section class="sec"><h2>' + esc(g.label) + '</h2>' + g.pages.map(card).join('') + '</section>'; }).join('') + '</details>';
     app.innerHTML = header()
       + '<p class="muted">Válaszd ki az anyagot. A válaszaidat és a haladásodat ez a böngésző megjegyzi.</p>'
-      + '<div class="cards">' + cards + '</div>'
+      + html
       + '<div class="row"><span class="muted" style="font-size:13px">Verzió: ' + esc(MAN.v) + '</span><button class="btn ghost" type="button" id="out">Kijelentkezés</button></div>';
     document.getElementById('out').addEventListener('click', function () { clearKey(); showLogin(''); });
   }
